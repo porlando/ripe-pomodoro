@@ -1,14 +1,14 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Ripe — a Pomodoro timer</title>
-<meta name="description" content="A simple, focused Pomodoro-style timer with a duration you choose." />
-<meta name="theme-color" content="#1B2430" />
-<link rel="manifest" href="manifest.json" />
-<link rel="icon" href="icons/icon-192.png" />
-<link rel="apple-touch-icon" href="icons/icon-512.png" />
+<!DOCTYPE html>
+<!-- saved from url=(0045)file:///C:/Users/paul_/Downloads/index_2.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ripe — a pomodoro timer</title>
+<meta name="description" content="A simple, focused Pomodoro-style timer with a duration you choose.">
+<meta name="theme-color" content="#1B2430">
+<link rel="manifest" href="file:///C:/Users/paul_/Downloads/manifest.json">
+<link rel="icon" href="file:///C:/Users/paul_/Downloads/icons/icon-192.png">
+<link rel="apple-touch-icon" href="file:///C:/Users/paul_/Downloads/icons/icon-512.png">
 <style>
   :root{
     --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
@@ -202,12 +202,11 @@
 
     <div class="stage">
       <svg class="ring" viewBox="0 0 200 200">
-        <circle class="ring-track" cx="100" cy="100" r="88" fill="none" stroke-width="10"/>
+        <circle class="ring-track" cx="100" cy="100" r="88" fill="none" stroke-width="10"></circle>
         <g class="seed">
           <!-- radiating seed lines, purely decorative, echoes the tomato cross-section -->
         </g>
-        <circle id="progressRing" class="ring-progress" cx="100" cy="100" r="88" fill="none" stroke-width="10"
-                stroke-dasharray="552.9" stroke-dashoffset="0"/>
+        <circle id="progressRing" class="ring-progress" cx="100" cy="100" r="88" fill="none" stroke-width="10" stroke-dasharray="552.92" stroke-dashoffset="0" style="transition: none; stroke-dashoffset: 0;"></circle>
       </svg>
       <div class="readout">
         <div class="time" id="timeDisplay">25:00</div>
@@ -224,7 +223,7 @@
 
     <div class="custom-row">
       <label for="customRange">Custom</label>
-      <input type="range" id="customRange" min="1" max="90" value="25" />
+      <input type="range" id="customRange" min="1" max="90" value="25">
       <span class="val" id="customVal">25 min</span>
     </div>
 
@@ -260,8 +259,11 @@
   let labelHandle = null;    // low-frequency label refresh
   let endHandle = null;      // single timer firing exactly at completion
 
-  const LABEL_INTERVAL_MS = 15000; // seconds accuracy isn't needed, so we only
-                                    // wake up every 15s to refresh the digits
+  const LABEL_INTERVAL_MS = 5000; // seconds accuracy isn't needed, so we still
+                                   // skip per-second wakeups — but 15s made the
+                                   // countdown look frozen during a quick test,
+                                   // so this trades a little efficiency for
+                                   // visibly-working feedback within ~5s
   const REDUCE_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function fmt(s){
@@ -380,25 +382,54 @@
     }
     startPauseBtn.textContent = 'Start';
     renderIdle();
-    notify(mode === 'break' ? 'Focus block complete — take a break.' : 'Break complete — back to focus.');
+    notify(
+      mode === 'break' ? 'Focus block complete — take a break.' : 'Break complete — back to focus.',
+      mode === 'break' ? 'focus-end' : 'break-end'
+    );
   }
 
-  function notify(msg){
+  // Two short, distinct musical phrases rather than one flat beep — the ear
+  // picks up on melodic shape much more readily than a single pitch, and
+  // giving each transition its own contour means you can tell which one
+  // happened without looking at the screen.
+  const CHIMES = {
+    // Focus block just finished: a small reward — bright, ascending.
+    'focus-end': [
+      { freq: 587.33, start: 0.00, dur: 0.16 },  // D5
+      { freq: 739.99, start: 0.14, dur: 0.16 },  // F#5
+      { freq: 880.00, start: 0.28, dur: 0.30 },  // A5
+    ],
+    // Break just finished: calmer, lower, descending — a nudge, not a jolt.
+    'break-end': [
+      { freq: 659.25, start: 0.00, dur: 0.20 },  // E5
+      { freq: 523.25, start: 0.18, dur: 0.34 },  // C5
+    ],
+  };
+
+  function playChime(kind){
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = CHIMES[kind] || CHIMES['focus-end'];
+      notes.forEach(n => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.connect(g); g.connect(ctx.destination);
+        o.frequency.value = n.freq;
+        const t0 = ctx.currentTime + n.start;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.13, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.dur);
+        o.start(t0); o.stop(t0 + n.dur + 0.02);
+      });
+    }catch(e){ /* audio not available, ignore */ }
+  }
+
+  function notify(msg, kind){
     if ('Notification' in window && Notification.permission === 'granted'){
       new Notification('Ripe', { body: msg, icon: 'icons/icon-192.png' });
     }
-    // Also a gentle beep via WebAudio, no external asset needed.
-    try{
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.connect(g); g.connect(ctx.destination);
-      o.frequency.value = 660;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
-      o.start(); o.stop(ctx.currentTime + 0.65);
-    }catch(e){ /* audio not available, ignore */ }
+    playChime(kind);
   }
 
   startPauseBtn.addEventListener('click', () => {
@@ -435,5 +466,6 @@
   }
 })();
 </script>
-</body>
-</html>
+
+
+</body></html>
