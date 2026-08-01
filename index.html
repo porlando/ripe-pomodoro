@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Ripe — a Pomodoro timer</title>
+<meta name="description" content="A simple, focused Pomodoro-style timer with a duration you choose." />
+<meta name="theme-color" content="#1B2430" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-512.png" />
+<style>
+  :root{
+    --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+    --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', 'SFMono-Regular', Menlo, monospace;
+  }
+  :root{
+    --ink: #1B2430;
+    --ink-2: #232E3D;
+    --ink-3: #2C3849;
+    --tomato: #E94F37;
+    --tomato-dark: #C43E2A;
+    --leaf: #6B9080;
+    --cream: #F2F0E9;
+    --cream-dim: #B7BEC9;
+    --ring-track: #34415488;
+    --focus: #F2F0E9;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background: radial-gradient(120% 140% at 50% -10%, #26313F 0%, var(--ink) 55%);
+    color: var(--cream);
+    font-family: var(--font-body);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding: 24px;
+  }
+
+  .app{
+    width: 100%;
+    max-width: 420px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap: 28px;
+  }
+
+  .eyebrow{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    color: var(--cream-dim);
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .eyebrow strong{
+    font-family: var(--font-display);
+    font-weight:600;
+    font-size: 22px;
+    letter-spacing: 0;
+    text-transform:none;
+    color: var(--cream);
+  }
+
+  .stage{
+    position:relative;
+    width: min(320px, 78vw);
+    height: min(320px, 78vw);
+  }
+
+  svg.ring{
+    width:100%;
+    height:100%;
+    transform: rotate(-90deg);
+  }
+  .ring-track{ stroke: var(--ring-track); }
+  .ring-progress{
+    stroke: var(--tomato);
+    stroke-linecap: round;
+  }
+  .ring-progress.paused{ stroke: var(--leaf); }
+  .seed{ stroke: var(--tomato-dark); stroke-width: 1.5; opacity:0.45; }
+
+  .readout{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+  }
+  .time{
+    font-family: var(--font-mono);
+    font-weight:700;
+    font-size: clamp(40px, 11vw, 56px);
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .status{
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cream-dim);
+  }
+  .status.session::before{ content:"● "; color: var(--tomato); }
+  .status.break::before{ content:"● "; color: var(--leaf); }
+
+  .durations{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  .chip{
+    appearance:none;
+    border:1px solid #3A4759;
+    background: var(--ink-2);
+    color: var(--cream);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight:500;
+    cursor:pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .chip:hover{ border-color: var(--tomato); }
+  .chip.active{
+    background: var(--tomato);
+    border-color: var(--tomato);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .custom-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    color: var(--cream-dim);
+    font-size: 13px;
+  }
+  .custom-row input[type="range"]{
+    width: 160px;
+    accent-color: var(--tomato);
+  }
+  .custom-row .val{
+    font-family: var(--font-mono);
+    color: var(--cream);
+    min-width: 46px;
+    text-align:right;
+  }
+
+  .controls{
+    display:flex;
+    gap:12px;
+  }
+  button.primary, button.secondary{
+    font-family: var(--font-body);
+    font-weight:600;
+    font-size: 14px;
+    border-radius: 12px;
+    padding: 12px 22px;
+    cursor:pointer;
+    border: none;
+  }
+  button.primary{
+    background: var(--tomato);
+    color: var(--ink);
+    min-width: 130px;
+  }
+  button.primary:hover{ background: #F0654A; }
+  button.primary:focus-visible, button.secondary:focus-visible, .chip:focus-visible{
+    outline: 2px solid var(--cream);
+    outline-offset: 2px;
+  }
+  button.secondary{
+    background: transparent;
+    color: var(--cream-dim);
+    border: 1px solid #3A4759;
+  }
+  button.secondary:hover{ color: var(--cream); border-color: var(--cream-dim); }
+
+  .hint{
+    color: var(--cream-dim);
+    font-size: 12px;
+    text-align:center;
+    max-width: 320px;
+    line-height:1.5;
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+    <div class="eyebrow"><strong>Ripe</strong><span>a pomodoro timer</span></div>
+
+    <div class="stage">
+      <svg class="ring" viewBox="0 0 200 200">
+        <circle class="ring-track" cx="100" cy="100" r="88" fill="none" stroke-width="10"/>
+        <g class="seed">
+          <!-- radiating seed lines, purely decorative, echoes the tomato cross-section -->
+        </g>
+        <circle id="progressRing" class="ring-progress" cx="100" cy="100" r="88" fill="none" stroke-width="10"
+                stroke-dasharray="552.9" stroke-dashoffset="0"/>
+      </svg>
+      <div class="readout">
+        <div class="time" id="timeDisplay">25:00</div>
+        <div class="status session" id="statusLabel">Focus</div>
+      </div>
+    </div>
+
+    <div class="durations" id="durationChips">
+      <button class="chip" data-min="5">5</button>
+      <button class="chip active" data-min="25">25</button>
+      <button class="chip" data-min="45">45</button>
+      <button class="chip" data-min="60">60</button>
+    </div>
+
+    <div class="custom-row">
+      <label for="customRange">Custom</label>
+      <input type="range" id="customRange" min="1" max="90" value="25" />
+      <span class="val" id="customVal">25 min</span>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="startPauseBtn">Start</button>
+      <button class="secondary" id="resetBtn">Reset</button>
+    </div>
+
+    <p class="hint" id="hintText">Pick a length, then start. When the ring empties, Ripe switches to a short break automatically.</p>
+  </main>
+
+<script>
+(function(){
+  const CIRC = 2 * Math.PI * 88; // 552.92...
+  const ring = document.getElementById('progressRing');
+  ring.setAttribute('stroke-dasharray', CIRC.toFixed(2));
+
+  const timeDisplay = document.getElementById('timeDisplay');
+  const statusLabel = document.getElementById('statusLabel');
+  const startPauseBtn = document.getElementById('startPauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const chips = document.querySelectorAll('.chip');
+  const customRange = document.getElementById('customRange');
+  const customVal = document.getElementById('customVal');
+  const hintText = document.getElementById('hintText');
+
+  let focusMinutes = 25;
+  let totalSeconds = focusMinutes * 60;
+  let remaining = totalSeconds;
+  let mode = 'focus'; // 'focus' | 'break'
+  let running = false;
+  let targetEndTime = null;  // wall-clock epoch ms when the current period ends
+  let labelHandle = null;    // low-frequency label refresh
+  let endHandle = null;      // single timer firing exactly at completion
+
+  const LABEL_INTERVAL_MS = 15000; // seconds accuracy isn't needed, so we only
+                                    // wake up every 15s to refresh the digits
+  const REDUCE_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function fmt(s){
+    const m = Math.floor(s / 60).toString().padStart(2,'0');
+    const sec = Math.floor(s % 60).toString().padStart(2,'0');
+    return `${m}:${sec}`;
+  }
+
+  // Sets the ring to a fixed (non-animating) position — used whenever the
+  // timer is idle, paused, or just reset. elapsedFrac: 0 = full ring (just
+  // started), 1 = empty ring (finished).
+  function setRingStatic(elapsedFrac){
+    ring.style.transition = 'none';
+    ring.style.strokeDashoffset = (CIRC * elapsedFrac).toFixed(2);
+  }
+
+  // Freezes the ring exactly where a running CSS transition currently is,
+  // by reading its computed value once — a single cheap read, not a loop.
+  function freezeRingAtCurrent(){
+    const cs = getComputedStyle(ring).strokeDashoffset;
+    ring.style.transition = 'none';
+    ring.style.strokeDashoffset = cs;
+  }
+
+  function updateLabel(){
+    remaining = Math.max(0, Math.round((targetEndTime - Date.now()) / 1000));
+    timeDisplay.textContent = fmt(remaining);
+    document.title = running ? `${fmt(remaining)} \u00b7 Ripe` : 'Ripe \u2014 a pomodoro timer';
+    if (REDUCE_MOTION && running){
+      setRingStatic(1 - remaining / totalSeconds);
+    }
+  }
+
+  function renderIdle(){
+    timeDisplay.textContent = fmt(remaining);
+    setRingStatic(1 - remaining / totalSeconds);
+    ring.classList.toggle('paused', remaining !== totalSeconds);
+    statusLabel.textContent = mode === 'focus' ? 'Focus' : 'Break';
+    statusLabel.className = 'status ' + (mode === 'focus' ? 'session' : 'break');
+    document.title = 'Ripe \u2014 a pomodoro timer';
+  }
+
+  function setDuration(mins, { fromCustom = false } = {}){
+    if (running) return; // don't change length mid-run
+    focusMinutes = mins;
+    totalSeconds = mins * 60;
+    remaining = totalSeconds;
+    mode = 'focus';
+    if (!fromCustom){
+      customRange.value = mins <= 90 ? mins : 90;
+      customVal.textContent = `${mins} min`;
+    }
+    chips.forEach(c => c.classList.toggle('active', Number(c.dataset.min) === mins));
+    renderIdle();
+  }
+
+  chips.forEach(chip => {
+    chip.addEventListener('click', () => setDuration(Number(chip.dataset.min)));
+  });
+
+  customRange.addEventListener('input', () => {
+    const v = Number(customRange.value);
+    customVal.textContent = `${v} min`;
+    chips.forEach(c => c.classList.remove('active'));
+    setDuration(v, { fromCustom: true });
+  });
+
+  function startPeriod(){
+    running = true;
+    ring.classList.remove('paused');
+    targetEndTime = Date.now() + remaining * 1000;
+    const durationLeft = remaining;
+
+    if (REDUCE_MOTION){
+      setRingStatic(1 - remaining / totalSeconds);
+    } else {
+      // Single compositor-driven animation spanning the whole remaining
+      // time — the browser handles this on the GPU with no further JS
+      // involvement until it either finishes or is interrupted by pause.
+      void ring.offsetWidth; // flush the 'none' transition set at idle/pause
+      ring.style.transition = `stroke-dashoffset ${durationLeft}s linear`;
+      ring.style.strokeDashoffset = CIRC.toFixed(2);
+    }
+
+    updateLabel();
+    statusLabel.textContent = mode === 'focus' ? 'Focus' : 'Break';
+    statusLabel.className = 'status ' + (mode === 'focus' ? 'session' : 'break');
+    labelHandle = setInterval(updateLabel, LABEL_INTERVAL_MS);
+    endHandle = setTimeout(handlePeriodEnd, durationLeft * 1000);
+  }
+
+  function pausePeriod(){
+    running = false;
+    clearInterval(labelHandle);
+    clearTimeout(endHandle);
+    remaining = Math.max(0, Math.round((targetEndTime - Date.now()) / 1000));
+    if (!REDUCE_MOTION) freezeRingAtCurrent();
+    ring.classList.add('paused');
+    timeDisplay.textContent = fmt(remaining);
+    document.title = 'Ripe \u2014 a pomodoro timer';
+  }
+
+  function handlePeriodEnd(){
+    running = false;
+    clearInterval(labelHandle);
+    if (mode === 'focus'){
+      mode = 'break';
+      totalSeconds = Math.max(60, Math.round(focusMinutes * 60 * 0.2)); // ~20% of focus length
+      remaining = totalSeconds;
+      hintText.textContent = 'Focus block done. Short break started automatically.';
+    } else {
+      mode = 'focus';
+      totalSeconds = focusMinutes * 60;
+      remaining = totalSeconds;
+      hintText.textContent = 'Break\u2019s over. Ready for another focus block.';
+    }
+    startPauseBtn.textContent = 'Start';
+    renderIdle();
+    notify(mode === 'break' ? 'Focus block complete — take a break.' : 'Break complete — back to focus.');
+  }
+
+  function notify(msg){
+    if ('Notification' in window && Notification.permission === 'granted'){
+      new Notification('Ripe', { body: msg, icon: 'icons/icon-192.png' });
+    }
+    // Also a gentle beep via WebAudio, no external asset needed.
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = 660;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
+      o.start(); o.stop(ctx.currentTime + 0.65);
+    }catch(e){ /* audio not available, ignore */ }
+  }
+
+  startPauseBtn.addEventListener('click', () => {
+    if (!running){
+      if ('Notification' in window && Notification.permission === 'default'){
+        Notification.requestPermission();
+      }
+      startPauseBtn.textContent = 'Pause';
+      startPeriod();
+    } else {
+      startPauseBtn.textContent = 'Start';
+      pausePeriod();
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    running = false;
+    clearInterval(labelHandle);
+    clearTimeout(endHandle);
+    mode = 'focus';
+    totalSeconds = focusMinutes * 60;
+    remaining = totalSeconds;
+    startPauseBtn.textContent = 'Start';
+    hintText.textContent = 'Pick a length, then start. When the ring empties, Ripe switches to a short break automatically.';
+    renderIdle();
+  });
+
+  renderIdle();
+
+  if ('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
