@@ -1,14 +1,14 @@
-<!DOCTYPE html>
-<!-- saved from url=(0045)file:///C:/Users/paul_/Downloads/index_3.html -->
-<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ripe — a pomodoro timer</title>
-<meta name="description" content="A simple, focused Pomodoro-style timer with a duration you choose.">
-<meta name="theme-color" content="#1B2430">
-<link rel="manifest" href="file:///C:/Users/paul_/Downloads/manifest.json?v=2">
-<link rel="icon" href="file:///C:/Users/paul_/Downloads/icons/icon-192.png">
-<link rel="apple-touch-icon" href="file:///C:/Users/paul_/Downloads/icons/icon-512.png">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Ripe — a Pomodoro timer</title>
+<meta name="description" content="A simple, focused Pomodoro-style timer with a duration you choose." />
+<meta name="theme-color" content="#1B2430" />
+<link rel="manifest" href="manifest.json?v=2" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-512.png" />
 <style>
   :root{
     --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
@@ -202,11 +202,12 @@
 
     <div class="stage">
       <svg class="ring" viewBox="0 0 200 200">
-        <circle class="ring-track" cx="100" cy="100" r="88" fill="none" stroke-width="10"></circle>
+        <circle class="ring-track" cx="100" cy="100" r="88" fill="none" stroke-width="10"/>
         <g class="seed">
           <!-- radiating seed lines, purely decorative, echoes the tomato cross-section -->
         </g>
-        <circle id="progressRing" class="ring-progress" cx="100" cy="100" r="88" fill="none" stroke-width="10" stroke-dasharray="552.92" stroke-dashoffset="0" style="transition: none; stroke-dashoffset: 0;"></circle>
+        <circle id="progressRing" class="ring-progress" cx="100" cy="100" r="88" fill="none" stroke-width="10"
+                stroke-dasharray="552.9" stroke-dashoffset="0"/>
       </svg>
       <div class="readout">
         <div class="time" id="timeDisplay">25:00</div>
@@ -223,7 +224,7 @@
 
     <div class="custom-row">
       <label for="customRange">Custom</label>
-      <input type="range" id="customRange" min="1" max="90" value="25">
+      <input type="range" id="customRange" min="1" max="90" value="25" />
       <span class="val" id="customVal">25 min</span>
     </div>
 
@@ -466,6 +467,5 @@
   }
 })();
 </script>
-
-
-</body></html>
+</body>
+</html>
